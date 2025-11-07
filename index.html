@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Be Verbs Assessment</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      color: #333;
+    }
+    body {
+      margin: 0;
+      padding: 0 16px 40px;
+      max-width: 900px;
+      margin-inline: auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0;
+    }
+    .btn {
+      background: #4a67ff;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn.secondary {
+      background: #fff;
+      color: #4a67ff;
+      border: 1px solid #4a67ff;
+    }
+    h2 {
+      margin-top: 0;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-top: 12px;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.04);
+    }
+    .students-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+    }
+    .student-btn {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.12s;
+    }
+    .student-btn:hover {
+      border-color: #4a67ff;
+      background: #edf1ff;
+    }
+    .question {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed #ddd;
+    }
+    label {
+      display: block;
+      margin: 4px 0;
+    }
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 0.9rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+    table th, table td {
+      border: 1px solid #eee;
+      padding: 8px 7px;
+      font-size: 0.78rem;
+      vertical-align: top;
+    }
+    table th {
+      background: #f3f3ff;
+    }
+    .small {
+      font-size: 0.8rem;
+      color: #777;
+    }
+    .hidden {
+      display: none;
+    }
+    .success {
+      background: #dff8df;
+      border: 1px solid #8dd98d;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Be Verbs Online Assessment</h1>
+    <button id="teacherBtn" class="btn secondary">Teacher / Admin</button>
+  </header>
+
+  <!-- STEP 1: Choose student -->
+  <section id="studentSelect" class="card">
+    <h2>Select your name</h2>
+    <p class="small">Tap your name to start the test.</p>
+    <div class="students-list" id="studentsList"></div>
+  </section>
+
+  <!-- STEP 2: Quiz -->
+  <section id="quizSection" class="card hidden">
+    <h2 id="studentNameTitle"></h2>
+    <p class="small">Answer all questions. When you finish, click "Submit".</p>
+    <form id="quizForm">
+      <div class="question">
+        <strong>1. Choose the correct sentence.</strong>
+        <label><input type="radio" name="q1" value="A" required> She is my sister.</label>
+        <label><input type="radio" name="q1" value="B"> She are my sister.</label>
+        <label><input type="radio" name="q1" value="C"> She am my sister.</label>
+      </div>
+
+      <div class="question">
+        <strong>2. Choose the correct form: "They ___ happy."</strong>
+        <label><input type="radio" name="q2" value="A" required> is</label>
+        <label><input type="radio" name="q2" value="B"> are</label>
+        <label><input type="radio" name="q2" value="C"> am</label>
+      </div>
+
+      <div class="question">
+        <strong>3. True or False: "I am a student." is correct.</strong><br />
+        <label><input type="radio" name="q3" value="true" required> True</label>
+        <label><input type="radio" name="q3" value="false"> False</label>
+      </div>
+
+      <div class="question">
+        <strong>4. True or False: "You is my friend." is correct.</strong><br />
+        <label><input type="radio" name="q4" value="true" required> True</label>
+        <label><input type="radio" name="q4" value="false"> False</label>
+      </div>
+
+      <div class="question">
+        <strong>5. Write one correct sentence using <em>am / is / are</em>.</strong>
+        <input type="text" name="q5" placeholder="e.g. My name is Jack." required />
+        <p class="small">Teacher will check this part.</p>
+      </div>
+
+      <button type="submit" class="btn">Submit</button>
+    </form>
+    <div id="studentThanks" class="success hidden">
+      Thank you! Your answers have been sent to your teacher.
+    </div>
+  </section>
+
+  <!-- STEP 3: Teacher view -->
+  <section id="teacherSection" class="card hidden">
+    <h2>Teacher Dashboard</h2>
+    <p class="small">Auto-graded parts: Q1–Q4. Q5 needs manual marking.</p>
+    <div id="teacherSummary"></div>
+    <div id="teacherTableWrap"></div>
+  </section>
+
+  <script>
+    const STUDENT_NAMES = ["Elena", "Heidi", "Jack", "Wendy"];
+    const ANSWER_KEY = { q1: "A", q2: "B", q3: "true", q4: "false" };
+    const TEACHER_PASSWORD = "teach123";
+
+    const studentsListEl = document.getElementById("studentsList");
+    const studentSelectSection = document.getElementById("studentSelect");
+    const quizSection = document.getElementById("quizSection");
+    const quizForm = document.getElementById("quizForm");
+    const studentNameTitle = document.getElementById("studentNameTitle");
+    const studentThanks = document.getElementById("studentThanks");
+    const teacherBtn = document.getElementById("teacherBtn");
+    const teacherSection = document.getElementById("teacherSection");
+    const teacherSummary = document.getElementById("teacherSummary");
+    const teacherTableWrap = document.getElementById("teacherTableWrap");
+
+    let currentStudent = null;
+
+    function renderStudentButtons() {
+      studentsListEl.innerHTML = "";
+      STUDENT_NAMES.forEach(name => {
+        const btn = document.createElement("button");
+        btn.textContent = name;
+        btn.className = "student-btn";
+        btn.addEventListener("click", () => startQuizForStudent(name));
+        studentsListEl.appendChild(btn);
+      });
+    }
+
+    function startQuizForStudent(name) {
+      currentStudent = name;
+      studentNameTitle.textContent = `Student: ${name}`;
+      studentSelectSection.classList.add("hidden");
+      quizSection.classList.remove("hidden");
+      studentThanks.classList.add("hidden");
+      quizForm.reset();
+    }
+
+    quizForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!currentStudent) return;
+
+      const formData = new FormData(quizForm);
+      const studentAnswers = {
+        name: currentStudent,
+        q1: formData.get("q1"),
+        q2: formData.get("q2"),
+        q3: formData.get("q3"),
+        q4: formData.get("q4"),
+        q5: formData.get("q5"),
+        timestamp: new Date().toISOString()
+      };
+
+      let autoScore = 0;
+      ["q1","q2","q3","q4"].forEach(q => {
+        if (studentAnswers[q] === ANSWER_KEY[q]) autoScore++;
+      });
+      studentAnswers.autoScore = autoScore;
+      studentAnswers.totalAuto = 4;
+
+      saveResult(studentAnswers);
+
+      studentThanks.classList.remove("hidden");
+      quizForm.reset();
+
+      setTimeout(() => {
+        quizSection.classList.add("hidden");
+        studentSelectSection.classList.remove("hidden");
+      }, 1800);
+    });
+
+    function saveResult(resultObj) {
+      const existing = JSON.parse(localStorage.getItem("be_verb_results") || "[]");
+      const filtered = existing.filter(r => r.name !== resultObj.name);
+      filtered.push(resultObj);
+      localStorage.setItem("be_verb_results", JSON.stringify(filtered));
+    }
+
+    teacherBtn.addEventListener("click", () => {
+      const pw = prompt("Enter teacher password:");
+      if (pw === TEACHER_PASSWORD) showTeacherView();
+      else if (pw !== null) alert("Wrong password.");
+    });
+
+    function showTeacherView() {
+      teacherSection.classList.remove("hidden");
+      const results = JSON.parse(localStorage.getItem("be_verb_results") || "[]");
+      if (results.length === 0) {
+        teacherSummary.innerHTML = "<p>No submissions yet.</p>";
+        teacherTableWrap.innerHTML = "";
+        return;
+      }
+
+      const totalStudents = results.length;
+      const avgScore = (
+        results.reduce((sum, r) => sum + (r.autoScore || 0), 0) / totalStudents
+      ).toFixed(2);
+
+      const questionStats = { q1:{correct:0,total:0}, q2:{correct:0,total:0}, q3:{correct:0,total:0}, q4:{correct:0,total:0} };
+      results.forEach(r => {
+        ["q1","q2","q3","q4"].forEach(q => {
+          questionStats[q].total++;
+          if (r[q] === ANSWER_KEY[q]) questionStats[q].correct++;
+        });
+      });
+
+      teacherSummary.innerHTML = `
+        <p><strong>Total submissions:</strong> ${totalStudents}</p>
+        <p><strong>Average auto score:</strong> ${avgScore} / 4</p>
+        <ul>
+          <li>Q1 (${questionStats.q1.correct}/${questionStats.q1.total}) – correct sentence</li>
+          <li>Q2 (${questionStats.q2.correct}/${questionStats.q2.total}) – plural “are”</li>
+          <li>Q3 (${questionStats.q3.correct}/${questionStats.q3.total}) – “I am”</li>
+          <li>Q4 (${questionStats.q4.correct}/${questionStats.q4.total}) – “You is” is wrong</li>
+        </ul>
+      `;
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Q1</th>
+              <th>Q2</th>
+              <th>Q3</th>
+              <th>Q4</th>
+              <th>Q5 Sentence</th>
+              <th>Score</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      results.forEach(r => {
+        html += `
+          <tr>
+            <td>${r.name}</td>
+            <td>${r.q1} ${r.q1 === ANSWER_KEY.q1 ? "✅" : "❌"}</td>
+            <td>${r.q2} ${r.q2 === ANSWER_KEY.q2 ? "✅" : "❌"}</td>
+            <td>${r.q3} ${r.q3 === ANSWER_KEY.q3 ? "✅" : "❌"}</td>
+            <td>${r.q4} ${r.q4 === ANSWER_KEY.q4 ? "✅" : "❌"}</td>
+            <td>${r.q5}</td>
+            <td>${r.autoScore}/4</td>
+            <td>${new Date(r.timestamp).toLocaleString()}</td>
+          </tr>
+        `;
+      });
+      html += `</tbody></table>`;
+      teacherTableWrap.innerHTML = html;
+    }
+
+    renderStudentButtons();
+  </script>
+</body>
+</html>
